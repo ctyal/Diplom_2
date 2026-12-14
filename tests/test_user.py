@@ -1,7 +1,7 @@
 
 import allure
 import pytest
-from data.helpers import ErrorMessages
+from data.data import ErrorMessages
 
 @allure.epic('Учебный сервис Stellar Burgers')
 @allure.feature('Пользователи')
@@ -116,14 +116,14 @@ class TestLoginUser:
     @allure.description('Проверка ошибки 401 при авторизации при вводе неверных или пустых логина и пароля')
     @pytest.mark.negative
     @pytest.mark.parametrize(
-        'field',
+        'modded_payload',
         [
-            'non_existent_user',
-            'invalid_login',
-            'invalid_password',
-            'empty_login',
-            'empty_password',
-            'both_empty'
+            lambda d: {'email': f"invalid_{d['email']}", 'password': f"invalid_{d['password']}"},
+            lambda d: {'email': f"invalid_{d['email']}", 'password': d['password']},
+            lambda d: {'email': d['email'], 'password': f"invalid_{d['password']}"},
+            lambda d: {'email': '', 'password': d['password']},
+            lambda d: {'email': d['email'], 'password': ''},
+            lambda d: {'email': '', 'password': ''},
         ],
         ids=[
             'Несуществующий пользователь (оба поля неверные)',
@@ -134,28 +134,9 @@ class TestLoginUser:
             'Оба поля пустые'
         ]
     )
-    def test_login_user_invalid_credentials_fail(self, user_api, create_new_user, field):
+    def test_login_user_invalid_credentials_fail(self, user_api, create_new_user, modded_payload):
         user_data, _ = create_new_user
-        payload = {
-            'email': user_data['email'],
-            'password': user_data['password']
-        }
-
-        if field == 'non_existent_user':
-            payload['email'] = f"invalid_{payload['email']}"
-            payload['password'] = f"invalid_{payload['password']}"
-        elif field == 'invalid_login':
-            payload['email'] = f"invalid_{payload['email']}"
-        elif field == 'invalid_password':
-            payload['password'] = f"invalid_{payload['password']}"
-        elif field == 'empty_login':
-            payload['email'] = ''
-        elif field == 'empty_password':
-            payload['password'] = ''
-        elif field == 'both_empty':
-            payload['email'] = ''
-            payload['password'] = ''
-
+        payload = modded_payload(user_data)
         with allure.step('Отправка запроса на авторизацию с некорректными данными'):
             response = user_api.login_user(payload)
         with allure.step('Проверка ответа'):

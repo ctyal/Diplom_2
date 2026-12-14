@@ -1,6 +1,6 @@
 import allure
 import pytest
-from data.helpers import ErrorMessages, InvalidData
+from data.data import ErrorMessages, InvalidData
 
 
 @allure.epic('Учебный сервис Stellar Burgers')
@@ -42,14 +42,10 @@ class TestCreateOrder:
         [True, False], 
         ids=['С авторизацией', 'Без авторизации']
     )
-    def test_create_order_no_ingredients_fail(self, order_api, create_new_user, with_auth):
-        if with_auth:
-            _, token = create_new_user
-        else:
-            token = None
+    def test_create_order_no_ingredients_fail(self, order_api, auth_token):
         payload = {'ingredients': []}
         with allure.step('Отправка запроса на создание заказа без ингредиентов'):
-            response = order_api.create_order(payload, token=token)
+            response = order_api.create_order(payload, token=auth_token)
         with allure.step('Проверка ответа'):
             assert response.status_code == 400, \
                 f'Ожидался статус 400, получен {response.status_code}. Тело {response.text}'
@@ -57,22 +53,18 @@ class TestCreateOrder:
                 f'Ожидалась ошибка {ErrorMessages.NO_INGREDIENTS_PROVIDED}, получено {response.text}'
 
     @allure.title('Негативный сценарий: создание заказа с неверным хешем ингредиентов (с авторизацией и без)')
-    @allure.description('Проверка ошибки 500 при передаче несуществующего хеша ингредиента')
+    @allure.description('Проверка ошибки 400 при передаче несуществующего хеша ингредиента')
     @pytest.mark.negative
     @pytest.mark.parametrize(
         'with_auth',
         [True, False],
         ids=['С авторизацией', 'Без авторизации']
     )
-    def test_create_order_invalid_ingredient_fail(self, order_api, create_new_user, with_auth):
-        if with_auth:
-            _, token = create_new_user
-        else:
-            token = None
+    def test_create_order_invalid_ingredient_fail(self, order_api, auth_token):
         payload = {'ingredients': [InvalidData.INVALID_HASH]}
         with allure.step('Отправка запроса на создание заказа с неверным хешем ингредиента'):
-            response = order_api.create_order(payload, token=token)
+            response = order_api.create_order(payload, token=auth_token)
         with allure.step('Проверка ответа'):
-            assert response.status_code == 500, \
-                f'Ожидался статус 500, получен {response.status_code}. Тело {response.text}'
+            assert response.status_code == 400, \
+                f'Ожидался статус 400, получен {response.status_code}. Тело {response.text}'
             

@@ -37,3 +37,10 @@ def ingredients(order_api):
     response = order_api.get_ingredients()
     items = response.json().get("data", [])
     return [items[0]["_id"], items[1]["_id"]]
+
+@pytest.fixture
+def auth_token(with_auth, create_new_user):
+    if with_auth:
+        _, token = create_new_user
+        return token
+    return None
